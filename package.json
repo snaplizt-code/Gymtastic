@@ -1,0 +1,14 @@
+{
+  "name": "gymtastic",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Registro de rutina de gimnasio con SQLite",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test server/"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

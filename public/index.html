@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0D0D0D">
+    <title>Gymtastic</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" href="/icons/icon-192.png">
+    <link rel="stylesheet" href="/fonts/fonts.css">
+    <style>
+        :root {
+            --iron: #0D0D0D;
+            --plate: #1C1C1E;
+            --chalk: #E8E4DF;
+            --chalk-dim: #9A9590;
+            --brass: #C4A35A;
+            --brass-glow: #D4B96A;
+            --gunmetal: #3A3A3C;
+            --recovery: #6B8F71;
+            --fatigue: #B85450;
+            --radius: 3px;
+            --space: 16px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--iron);
+            color: var(--chalk);
+            min-height: 100dvh;
+            padding-bottom: calc(64px + env(safe-area-inset-bottom));
+            overflow-x: hidden;
+        }
+
+        /* === HEADER === */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--iron);
+            border-bottom: 1px solid var(--gunmetal);
+            padding: 12px var(--space);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .app-header h1 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--brass);
+        }
+
+        .app-header .week-day-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--chalk-dim);
+            letter-spacing: 0.05em;
+        }
+
+        /* === BOTTOM NAV === */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: var(--plate);
+            border-top: 1px solid var(--gunmetal);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            padding: 10px 0 8px;
+            cursor: pointer;
+            color: var(--chalk-dim);
+            font-size: 0.6rem;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            transition: color 0.15s;
+            border: none;
+            background: none;
+        }
+
+        .nav-item.active {
+            color: var(--brass);
+        }
+
+        .nav-item svg {
+            width: 20px;
+            height: 20px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.8;
+        }
+
+        /* === VIEWS === */
+        .view {
+            display: none;
+            padding: var(--space);
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        /* === TIMER (SIGNATURE ELEMENT) === */
+        .timer-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            padding: 20px var(--space);
+            margin: 0 calc(-1 * var(--space));
+            background: var(--plate);
+            border-bottom: 1px solid var(--gunmetal);
+            margin-bottom: var(--space);
+        }
+
+        .timer-ring-wrap {
+            position: relative;
+            width: 88px;
+            height: 88px;
+            flex-shrink: 0;
+        }
+
+        .timer-ring {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .timer-ring-bg {
+            fill: none;
+            stroke: var(--gunmetal);
+            stroke-width: 4;
+        }
+
+        .timer-ring-progress {
+            fill: none;
+            stroke: var(--brass);
+            stroke-width: 4;
+            stroke-linecap: butt;
+            transition: stroke-dashoffset 0.3s linear, stroke 0.3s;
+        }
+
+        .timer-ring-progress.urgent {
+            stroke: var(--fatigue);
+        }
+
+        .timer-value {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.3rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: var(--chalk);
+        }
+
+        .timer-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .timer-presets {
+            display: flex;
+            gap: 6px;
+        }
+
+        .timer-preset {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            padding: 5px 10px;
+            border: 1px solid var(--gunmetal);
+            border-radius: var(--radius);
+            background: transparent;
+            color: var(--chalk-dim);
+            cursor: pointer;
+            transition: border-color 0.15s, color 0.15s;
+        }
+
+        .timer-preset.active {
+            border-color: var(--brass);
+            color: var(--brass);
+        }
+
+        .timer-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .timer-btn {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 8px 16px;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+
+        .timer-btn:active {
+            opacity: 0.7;
+        }
+
+        .timer-btn.start {
+            background: var(--brass);
+            color: var(--iron);
+        }
+
+        .timer-btn.pause {
+            background: var(--fatigue);
+            color: var(--chalk);
+        }
+
+        .timer-btn.reset {
+            background: var(--gunmetal);
+            color: var(--chalk-dim);
+        }
+
+        /* === SELECTORS === */
+        .selector-group {
+            margin-bottom: 14px;
+        }
+
+        .selector-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--chalk-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 6px;
+        }
+
+        .selector-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .selector-btn {
+            position: relative;
+            padding: 10px 6px;
+            border: 1px solid var(--gunmetal);
+            border-radius: var(--radius);
+            background: transparent;
+            color: var(--chalk-dim);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 500;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.15s, color 0.15s, background 0.15s;
+            line-height: 1.3;
+        }
+
+        .selector-btn.active {
+            border-color: var(--brass);
+            color: var(--chalk);
+            background: rgba(196, 163, 90, 0.08);
+        }
+
+        .selector-btn.has-data::after {
+            content: '';
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 5px;
+            height: 5px;
+            background: var(--recovery);
+            border-radius: 50%;
+        }
+
+        /* === EXERCISE BLOCKS === */
+        .block-divider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 20px 0 10px;
+        }
+
+        .block-divider::before,
+        .block-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--gunmetal);
+        }
+
+        .block-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--brass);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .exercise-card {
+            background: var(--plate);
+            border: 1px solid var(--gunmetal);
+            border-radius: var(--radius);
+            margin-bottom: 8px;
+            overflow: hidden;
+        }
+
+        .exercise-header {
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .exercise-id {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--brass);
+            margin-bottom: 2px;
+        }
+
+        .exercise-name {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--chalk);
+            line-height: 1.3;
+        }
+
+        .exercise-note {
+            font-size: 0.68rem;
+            color: var(--chalk-dim);
+            margin-top: 3px;
+            line-height: 1.3;
+        }
+
+        .ref-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: var(--radius);
+            border: 1px solid var(--gunmetal);
+            color: var(--brass);
+            text-decoration: none;
+            transition: border-color 0.15s, background 0.15s;
+        }
+
+        .ref-link:active {
+            background: rgba(196, 163, 90, 0.1);
+            border-color: var(--brass);
+        }
+
+        .exercise-meta {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--chalk-dim);
+            text-align: right;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .exercise-meta .reps-target {
+            color: var(--chalk);
+            font-weight: 500;
+        }
+
+        .exercise-body {
+            padding: 0 14px 14px;
+        }
+
+        .set-table-header {
+            display: grid;
+            grid-template-columns: 32px 1fr 1fr 60px 30px;
+            gap: 6px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--gunmetal);
+            margin-bottom: 8px;
+        }
+
+        .set-table-header span {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.55rem;
+            color: var(--chalk-dim);
+            text-transform: uppercase;
+            text-align: center;
+            letter-spacing: 0.08em;
+        }
+
+        .set-row {
+            display: grid;
+            grid-template-columns: 32px 1fr 1fr 60px 30px;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .copy-prev-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 38px;
+            padding: 0;
+            border: 1px solid var(--gunmetal);
+            border-radius: var(--radius);
+            background: transparent;
+            color: var(--chalk-dim);
+            cursor: pointer;
+            transition: border-color 0.15s, color 0.15s, background 0.15s;
+        }
+
+        .copy-prev-btn:active {
+            background: rgba(196, 163, 90, 0.12);
+            border-color: var(--brass);
+            color: var(--brass);
+        }
+
+        .copy-prev-btn svg {
+            width: 15px;
+            height: 15px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.8;
+        }
+
+        .copy-prev-btn.flash {
+            border-color: var(--recovery);
+            color: var(--recovery);
+        }
+
+        .copy-prev-placeholder {
+            width: 30px;
+            height: 38px;
+        }
+
+        .set-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--chalk-dim);
+            text-align: center;
+        }
+
+        .set-input {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 500;
+            background: var(--iron);
+            border: 1px solid var(--gunmetal);
+            border-radius: var(--radius);
+            padding: 10px 8px;
+            color: var(--chalk);
+            text-align: center;
+            width: 100%;
+            transition: border-color 0.15s;
+        }
+
+        .set-input:focus {
+            outline: none;
+            border-color: var(--brass);
+        }
+
+        .set-input::placeholder {
+            color: var(--gunmetal);
+            font-weight: 400;
+        }
+
+        .rir-select {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            background: var(--iron);
+            border: 1px solid var(--gunmetal);
+            border-radius: var(--radius);
+            padding: 10px 4px;
+            color: var(--chalk);
+            text-align: center;
+            width: 100%;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+
+        .rir-select:focus {
+            outline: none;
+            border-color: var(--brass);
+        }
+
+        .exercise-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .notes-input {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.75rem;
+            width: 100%;
+            background: var(--iron);
+            border: 1px solid var(--gunmetal);
+            border-radius: var(--radius);
+            padding: 8px 10px;
+            color: var(--chalk);
+            resize: none;
+        }
+
+        .notes-input:focus {
+            outline: none;
+            border-color: var(--brass);
+        }
+
+        .notes-input::placeholder {
+            color: var(--gunmetal);
+        }
+
+        .tonnage-live {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--recovery);
+            font-weight: 500;
+            white-space: nowrap;
+            min-width: 70px;
+            text-align: right;
+        }
+
+        /* === SAVE BUTTON === */
+        .save-bar {
+            margin-top: 20px;
+        }
+
+        .btn-save {
+            width: 100%;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 14px;
+            border: none;
+            border-radius: var(--radius);
+            background: var(--brass);
+            color: var(--iron);
+            cursor: pointer;
+            letter-spacing: 0.03em;
+            transition: opacity 0.15s;
+        }
+
+        .btn-save:active {
+            opacity: 0.75;
+        }
+
+        /* === ROUTINE VIEW === */
+        .routine-day-card {
+            border: 1px solid var(--gunmetal);
+            border-radius: var(--radius);
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+
+        .routine-day-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px;
+            background: var(--plate);
+            cursor: pointer;
+            border: none;
+            width: 100%;
+            color: var(--chalk);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-align: left;
+        }
+
+        .routine-day-toggle .day-num {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--brass);
+            font-weight: 700;
+            margin-right: 8px;
+        }
+
+        .routine-day-toggle .arrow {
+            color: var(--chalk-dim);
+            transition: transform 0.2s;
+            font-size: 0.7rem;
+        }
+
+        .routine-day-toggle.open .arrow {
+            transform: rotate(180deg);
+        }
+
+        .routine-day-body {
+            display: none;
+            padding: 10px 14px 14px;
+            background: var(--iron);
+        }
+
+        .routine-day-body.open {
+            display: block;
+        }
+
+        .routine-row {
+            display: grid;
+            grid-template-columns: 32px 1fr auto;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--gunmetal);
+            align-items: center;
+        }
+
+        .routine-row:last-child {
+            border-bottom: none;
+        }
+
+        .routine-row .blk {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--brass);
+        }
+
+        .routine-row .ex-name {
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--chalk);
+        }
+
+        .routine-row .ex-detail {
+            font-size: 0.65rem;
+            color: var(--chalk-dim);
+            margin-top: 2px;
+        }
+
+        /* === STATS VIEW === */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--plate);
+            border: 1px solid var(--gunmetal);
+            border-radius: var(--radius);
+            padding: 16px 12px;
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--brass);
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 0.65rem;
+            color: var(--chalk-dim);
+            margin-top: 6px;
+            line-height: 1.3;
+        }
+
+        .progress-section-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--chalk-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 12px;
+        }
+
+        .progress-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .progress-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--chalk-dim);
+            min-width: 50px;
+        }
+
+        .progress-bar-track {
+            flex: 1;
+            height: 6px;
+            background: var(--gunmetal);
+            border-radius: 1px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--brass);
+            border-radius: 1px;
+            transition: width 0.4s ease;
+        }
+
+        .progress-pct {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--chalk-dim);
+            min-width: 30px;
+            text-align: right;
+        }
+
+        /* === SETTINGS === */
+        .settings-section {
+            margin-bottom: 28px;
+        }
+
+        .settings-section-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--chalk-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--gunmetal);
+        }
+
+        .settings-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .btn-settings {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 12px 16px;
+            border: 1px solid var(--gunmetal);
+            border-radius: var(--radius);
+            background: var(--plate);
+            color: var(--chalk);
+            cursor: pointer;
+            text-align: left;
+            transition: border-color 0.15s;
+        }
+
+        .btn-settings:active {
+            border-color: var(--brass);
+        }
+
+        .btn-settings.danger {
+            border-color: var(--fatigue);
+            color: var(--fatigue);
+        }
+
+        .about-text {
+            font-size: 0.75rem;
+            color: var(--chalk-dim);
+            line-height: 1.7;
+        }
+
+        .about-text strong {
+            color: var(--chalk);
+            font-weight: 600;
+        }
+
+        /* === TOAST === */
+        .toast {
+            position: fixed;
+            bottom: calc(74px + env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 500;
+            background: var(--recovery);
+            color: var(--iron);
+            padding: 10px 20px;
+            border-radius: var(--radius);
+            opacity: 0;
+            transition: opacity 0.25s, transform 0.25s;
+            z-index: 200;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* === REDUCED MOTION === */
+        @media (prefers-reduced-motion: reduce) {
+            .timer-ring-progress {
+                transition: none;
+            }
+            .toast {
+                transition: opacity 0.1s;
+            }
+            .progress-bar-fill {
+                transition: none;
+            }
+        }
+
+        /* === FOCUS VISIBLE === */
+        :focus-visible {
+            outline: 2px solid var(--brass);
+            outline-offset: 2px;
+        }
+
+        /* Hidden file input */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            border: 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- HEADER -->
+    <header class="app-header">
+        <h1>Gymtastic</h1>
+        <span class="week-day-label" id="header-context">S1 / Torso A</span>
+    </header>
+
+    <!-- VIEWS -->
+    <div class="view active" id="view-log">
+        <!-- Timer -->
+        <div class="timer-container">
+            <div class="timer-ring-wrap">
+                <svg class="timer-ring" viewBox="0 0 100 100">
+                    <circle class="timer-ring-bg" cx="50" cy="50" r="42"/>
+                    <circle class="timer-ring-progress" id="timer-progress" cx="50" cy="50" r="42"
+                        stroke-dasharray="263.89"
+                        stroke-dashoffset="0"/>
+                </svg>
+                <div class="timer-value" id="timer-display">1:00</div>
+            </div>
+            <div class="timer-controls">
+                <div class="timer-presets">
+                    <button class="timer-preset" onclick="setTimer(45)" aria-label="45 segundos">45s</button>
+                    <button class="timer-preset active" onclick="setTimer(60)" aria-label="60 segundos">60s</button>
+                    <button class="timer-preset" onclick="setTimer(90)" aria-label="90 segundos">90s</button>
+                </div>
+                <div class="timer-actions">
+                    <button class="timer-btn start" id="timer-btn" onclick="toggleTimer()">Iniciar</button>
+                    <button class="timer-btn reset" onclick="resetTimer()">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Selectors -->
+        <div class="selector-group">
+            <div class="selector-label">Semana</div>
+            <div class="selector-row" id="week-selector"></div>
+        </div>
+        <div class="selector-group">
+            <div class="selector-label">Sesion</div>
+            <div class="selector-row" id="day-selector"></div>
+        </div>
+
+        <!-- Exercises -->
+        <div id="exercises-container"></div>
+
+        <div class="save-bar">
+            <button class="btn-save" onclick="saveSession()">Guardar sesion</button>
+        </div>
+    </div>
+
+    <!-- ROUTINE VIEW -->
+    <div class="view" id="view-routine">
+        <div id="routine-container"></div>
+    </div>
+
+    <!-- STATS VIEW -->
+    <div class="view" id="view-stats">
+        <div class="stats-grid" id="stats-grid"></div>
+        <div id="week-progress"></div>
+    </div>
+
+    <!-- SETTINGS VIEW -->
+    <div class="view" id="view-settings">
+        <div class="settings-section">
+            <div class="settings-section-title">Datos</div>
+            <div class="settings-actions">
+                <button class="btn-settings" onclick="exportData()">Exportar backup (JSON)</button>
+                <button class="btn-settings" onclick="document.getElementById('import-file').click()">Importar backup</button>
+                <button class="btn-settings" onclick="syncNow(true)">Sincronizar ahora</button>
+                <button class="btn-settings danger" onclick="clearAllData()">Borrar todos los datos</button>
+            </div>
+            <p class="about-text" id="sync-status" aria-live="polite">Sincronización: pendiente</p>
+            <input type="file" id="import-file" class="sr-only" accept=".json" onchange="importData(event)">
+        </div>
+        <div class="settings-section">
+            <div class="settings-section-title">Acerca del programa</div>
+            <p class="about-text">
+                <strong>Plan de Entrenamiento v7: Reinicio de mesociclo & variacion tecnica</strong><br>
+                Rutina Torso/Pierna, 4 dias, 4 semanas, series pareadas (superseries antagonistas).<br>
+                Rodilla recuperada: se mantiene el tempo excentrico de 3s en prensa y los step-ups controlados.<br>
+                Variaciones nuevas: curl martillo, extension katana, jalon de brazos rectos, elevaciones laterales en polea.<br>
+                Descanso neto ~3 min por grupo (60-90s entre pares).<br><br>
+                <strong>Series pareadas:</strong> Haces A1, descansas 60-90s, haces A2, descansas 60-90s, repites hasta completar el bloque.<br><br>
+                <strong>Doble Progresion:</strong> En aislamientos, sube reps hasta el maximo del rango, luego sube peso.<br><br>
+                <strong>Autorregulacion (RIR):</strong> RIR 2 = detente con 2 repeticiones en reserva antes de perder tecnica. Ajusta la carga segun tu descanso del dia.<br><br>
+                <strong>Variacion de mesociclo:</strong> Cambiar 2 a 4 accesorios cada 6-8 semanas evita la monotonia neural.
+            </p>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav" aria-label="Navegacion principal">
+        <button class="nav-item active" onclick="switchView('log', this)" aria-label="Registro">
+            <svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            Registro
+        </button>
+        <button class="nav-item" onclick="switchView('routine', this)" aria-label="Rutina">
+            <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            Rutina
+        </button>
+        <button class="nav-item" onclick="switchView('stats', this)" aria-label="Estadisticas">
+            <svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+            Stats
+        </button>
+        <button class="nav-item" onclick="switchView('settings', this)" aria-label="Configuracion">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+            Config
+        </button>
+    </nav>
+
+    <div class="toast" id="toast" aria-live="polite"></div>
+
+    <script>
+    // ===== ROUTINE DATA =====
+    const ROUTINE = {
+        1: {
+            name: "Torso A",
+            subtitle: "Fuerza & densidad upper (martillo & katana)",
+            exercises: [
+                { block: "A1", name: "Press de banca plano (barra o mancuernas)", sets: 4, reps: "8-10", rir: "2", rest: "60-90s", note: "Alternar con Remo. Empuje horizontal.", ref: "https://www.youtube.com/results?search_query=tecnica+press+de+banca+plano" },
+                { block: "A2", name: "Remo sentado con cable (agarre neutro / pecho apoyado)", sets: 4, reps: "8-10", rir: "2", rest: "60-90s", note: "Alternar con Press. Traccion horizontal.", ref: "https://www.youtube.com/results?search_query=tecnica+remo+sentado+cable+agarre+neutro" },
+                { block: "B1", name: "Press militar de pie (con mancuernas)", sets: 3, reps: "10", rir: "2", rest: "60-90s", note: "Alternar con Jalon. Empuje vertical.", ref: "https://www.youtube.com/results?search_query=tecnica+press+militar+mancuernas" },
+                { block: "B2", name: "Jalon al pecho (agarre neutro / V-Bar)", sets: 3, reps: "10", rir: "2", rest: "60-90s", note: "Alternar con Press Militar. Traccion vertical.", ref: "https://www.youtube.com/results?search_query=tecnica+jalon+al+pecho+agarre+neutro" },
+                { block: "C1", name: "Elevaciones laterales en polea (o mancuernas)", sets: 3, reps: "12-15", rir: "1-2", rest: "90s", note: "Alternar con Aperturas. Hombro medio.", ref: "https://www.youtube.com/results?search_query=tecnica+elevaciones+laterales+polea" },
+                { block: "C2", name: "Aperturas inclinadas Pec Deck / Polea", sets: 3, reps: "12-15", rir: "1-2", rest: "90s", note: "Alternar con Laterales. Pectoral aislado.", ref: "https://www.youtube.com/results?search_query=tecnica+aperturas+inclinadas+pec+deck" },
+                { block: "D1", name: "Curl de biceps Martillo con mancuernas", sets: 3, reps: "12", rir: "1-2", rest: "60s", note: "Alternar con Triceps. Braquial y braquiorradial.", ref: "https://www.youtube.com/results?search_query=tecnica+curl+martillo+mancuernas" },
+                { block: "D2", name: "Extension de triceps Katana en polea / Copa", sets: 3, reps: "12", rir: "1-2", rest: "60s", note: "Alternar con Curl. Cabeza larga en estiramiento.", ref: "https://www.youtube.com/results?search_query=tecnica+extension+triceps+katana+polea" }
+            ]
+        },
+        2: {
+            name: "Pierna A",
+            subtitle: "Cuadriceps & cadera (prensa & step-ups)",
+            exercises: [
+                { block: "A1", name: "Prensa de piernas (Leg Press - Tempo 3s excentrico)", sets: 4, reps: "10-12", rir: "2", rest: "60-90s", note: "Alternar con RDL. Baja 3s para proteger rodilla.", ref: "https://www.youtube.com/results?search_query=tecnica+prensa+de+piernas+tempo" },
+                { block: "A2", name: "Peso muerto rumano (RDL) con barra o mancuernas", sets: 4, reps: "8-10", rir: "2", rest: "60-90s", note: "Alternar con Prensa. Cadena posterior.", ref: "https://www.youtube.com/results?search_query=tecnica+peso+muerto+rumano+barra" },
+                { block: "B1", name: "Step-ups controlados en banco con mancuernas", sets: 3, reps: "10/pierna", rir: "2", rest: "90s", note: "Alternar con Extension. Unilateral.", ref: "https://www.youtube.com/results?search_query=tecnica+step+ups+con+mancuernas" },
+                { block: "B2", name: "Extension de cuadriceps (pausa 1s arriba en maquina)", sets: 3, reps: "12-15", rir: "1-2", rest: "90s", note: "Alternar con Step-ups. Pausa 1s arriba.", ref: "https://www.youtube.com/results?search_query=tecnica+extension+cuadriceps+pausa" },
+                { block: "C1", name: "Abductores en maquina (Gluteo medio/minimo)", sets: 3, reps: "15", rir: "1", rest: "60s", note: "Alternar con Abs. Gluteo medio/minimo.", ref: "https://www.youtube.com/results?search_query=tecnica+abductores+en+maquina" },
+                { block: "C2", name: "Abdominales (Crunch en polea o elevacion de piernas)", sets: 3, reps: "15", rir: "1-2", rest: "60s", note: "Alternar con Abductores. Core.", ref: "https://www.youtube.com/results?search_query=tecnica+crunch+en+polea" },
+                { block: "D1", name: "Elevacion de talones de pie (Gemelos)", sets: 3, reps: "12-15", rir: "1", rest: "60s", note: "Ejercicio individual. Gemelos.", ref: "https://www.youtube.com/results?search_query=tecnica+elevacion+de+talones+de+pie" }
+            ]
+        },
+        3: {
+            name: "Torso B",
+            subtitle: "Aislamiento escapular & dorsal limpio",
+            exercises: [
+                { block: "A1", name: "Press de banca inclinado con mancuernas", sets: 4, reps: "10", rir: "2", rest: "60-90s", note: "Alternar con Jalon recto. Pectoral superior.", ref: "https://www.youtube.com/results?search_query=tecnica+press+inclinado+mancuernas" },
+                { block: "A2", name: "Jalon de brazos rectos en polea alta (Cuerda)", sets: 4, reps: "10-12", rir: "2", rest: "60-90s", note: "Alternar con Press Inclinado. Dorsal aislado.", ref: "https://www.youtube.com/results?search_query=tecnica+jalon+brazos+rectos+polea+cuerda" },
+                { block: "B1", name: "Press de pecho inclinado en maquina / Cruces", sets: 3, reps: "12-15", rir: "1-2", rest: "60-90s", note: "Alternar con Face Pulls. Pectoral superior.", ref: "https://www.youtube.com/results?search_query=tecnica+press+pecho+inclinado+maquina" },
+                { block: "B2", name: "Face Pulls en polea alta con cuerda (Postura)", sets: 3, reps: "12-15", rir: "1-2", rest: "60-90s", note: "Alternar con Press/Cruces. Deltoides posterior.", ref: "https://www.youtube.com/results?search_query=tecnica+face+pulls+polea" },
+                { block: "C1", name: "Remo unilateral en polea alta / Mancuerna", sets: 3, reps: "12-15", rir: "1-2", rest: "60-90s", note: "Alternar con Pajaro. Espalda unilateral.", ref: "https://www.youtube.com/results?search_query=tecnica+remo+unilateral+polea+alta" },
+                { block: "C2", name: "Elevaciones laterales inclinadas en banco (Pajaro)", sets: 3, reps: "12-15", rir: "1-2", rest: "60-90s", note: "Alternar con Remo. Hombro posterior.", ref: "https://www.youtube.com/results?search_query=tecnica+pajaro+en+banco+inclinado" },
+                { block: "D1", name: "Biceps en Banco Scott (barra Z)", sets: 3, reps: "12-15", rir: "1-2", rest: "60s", note: "Alternar con Triceps.", ref: "https://www.youtube.com/results?search_query=tecnica+biceps+banco+scott" },
+                { block: "D2", name: "Extension de triceps en polea con cuerda", sets: 3, reps: "12-15", rir: "1-2", rest: "60s", note: "Alternar con Scott. Extension de codo.", ref: "https://www.youtube.com/results?search_query=tecnica+extension+triceps+polea+cuerda" }
+            ]
+        },
+        4: {
+            name: "Pierna B",
+            subtitle: "Full-body refuerzo: cadera & gluteos",
+            exercises: [
+                { block: "A1", name: "Hip Thrust con barra o en maquina", sets: 4, reps: "10-12", rir: "2", rest: "60-90s", note: "Alternar con Prensa alta. Extension cadera.", ref: "https://www.youtube.com/results?search_query=tecnica+hip+thrust+con+barra" },
+                { block: "A2", name: "Prensa de piernas (pies altos y abiertos - Gluteo/Isquios)", sets: 4, reps: "12", rir: "2", rest: "60-90s", note: "Alternar con Hip Thrust. Gluteos e isquios.", ref: "https://www.youtube.com/results?search_query=tecnica+prensa+pies+altos+abiertos" },
+                { block: "B1", name: "Curl femoral sentado o acostado (maquina)", sets: 3, reps: "10-12", rir: "2", rest: "60s", note: "Alternar con Zancadas. Isquiotibiales.", ref: "https://www.youtube.com/results?search_query=tecnica+curl+femoral+sentado" },
+                { block: "B2", name: "Zancadas caminando / Desplantes con mancuernas", sets: 3, reps: "12 pasos tot.", rir: "2", rest: "60s", note: "Alternar con Curl Femoral. Dinamico.", ref: "https://www.youtube.com/results?search_query=tecnica+zancadas+caminando+mancuernas" },
+                { block: "C1", name: "Patada de gluteo en polea o maquina", sets: 3, reps: "12-15", rir: "1", rest: "60s", note: "Alternar con Plancha. Gluteo mayor.", ref: "https://www.youtube.com/results?search_query=tecnica+patada+de+gluteo+polea" },
+                { block: "C2", name: "Plancha abdominal o rueda Ab (Control estricto)", sets: 3, reps: "30-45 seg", rir: "Ctrl", rest: "60s", note: "Alternar con Gluteo. Anti-extension.", ref: "https://www.youtube.com/results?search_query=tecnica+plancha+abdominal+rueda" },
+                { block: "D1", name: "Elevacion de talones sentado", sets: 3, reps: "12-15", rir: "1", rest: "60s", note: "Ejercicio individual. Soleo.", ref: "https://www.youtube.com/results?search_query=tecnica+elevacion+de+talones+sentado" }
+            ]
+        }
+    };
+
+    // ===== STATE =====
+    let currentWeek = 1;
+    let currentDay = 1;
+    let timerInterval = null;
+    let timerSeconds = 60;
+    let timerTarget = 60;
+    let timerRunning = false;
+    const CIRCUMFERENCE = 2 * Math.PI * 42; // ~263.89
+
+    // ===== LOCAL STORAGE =====
+    function getStorageKey(week, day) {
+        return `gymtastic_w${week}_d${day}`;
+    }
+
+    function loadSession(week, day) {
+        const data = localStorage.getItem(getStorageKey(week, day));
+        return data ? JSON.parse(data) : null;
+    }
+
+    function saveSession() {
+        const exercises = ROUTINE[currentDay].exercises;
+        const sessionData = {};
+
+        exercises.forEach((ex, i) => {
+            const exData = { sets: [], notes: '' };
+            const setCount = ex.sets;
+            for (let s = 0; s < setCount; s++) {
+                const weight = document.getElementById(`w-${i}-${s}`)?.value || '';
+                const reps = document.getElementById(`r-${i}-${s}`)?.value || '';
+                const rir = document.getElementById(`rir-${i}-${s}`)?.value || '';
+                exData.sets.push({ weight, reps, rir });
+            }
+            exData.notes = document.getElementById(`n-${i}`)?.value || '';
+            sessionData[i] = exData;
+        });
+
+        persistSession(currentWeek, currentDay, sessionData);
+        showToast(navigator.onLine ? 'Sesion guardada' : 'Guardado sin conexion (se sincroniza luego)');
+        updateSelectors();
+    }
+
+    // ===== SYNC (localStorage = copia local; SQLite en el servidor = registro completo) =====
+    const META_KEY = 'gymtastic_meta';        // { "w_d": updatedAt(ms) }
+    const PENDING_KEY = 'gymtastic_pending';  // ["w_d", ...] por subir
+    const CLEAR_KEY = 'gymtastic_pending_clear';
+    let syncing = false;
+
+    function readJson(key, fallback) {
+        try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+    }
+    function setMeta(w, d, ts) {
+        const m = readJson(META_KEY, {});
+        if (ts == null) delete m[`${w}_${d}`]; else m[`${w}_${d}`] = ts;
+        localStorage.setItem(META_KEY, JSON.stringify(m));
+    }
+    function addPending(w, d) {
+        const p = new Set(readJson(PENDING_KEY, []));
+        p.add(`${w}_${d}`);
+        localStorage.setItem(PENDING_KEY, JSON.stringify([...p]));
+    }
+    function setSyncStatus(text) {
+        const el = document.getElementById('sync-status');
+        if (el) el.textContent = `Sincronizacion: ${text}`;
+    }
+
+    function persistSession(w, d, data) {
+        localStorage.setItem(getStorageKey(w, d), JSON.stringify(data));
+        setMeta(w, d, Date.now());
+        addPending(w, d);
+        syncNow();
+    }
+
+    async function api(method, url, body) {
+        const res = await fetch(url, {
+            method,
+            headers: body ? { 'Content-Type': 'application/json' } : undefined,
+            body: body ? JSON.stringify(body) : undefined,
+            cache: 'no-store'
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+    }
+
+    async function syncNow(manual = false) {
+        if (syncing) return;
+        if (!navigator.onLine) { setSyncStatus('sin conexion, hay datos pendientes'); if (manual) showToast('Sin conexion'); return; }
+        syncing = true;
+        try {
+            // 1) Borrado total pendiente
+            if (localStorage.getItem(CLEAR_KEY)) {
+                await api('DELETE', '/api/sessions');
+                localStorage.removeItem(CLEAR_KEY);
+            }
+            // 2) Subir sesiones pendientes
+            const pending = readJson(PENDING_KEY, []);
+            const meta = readJson(META_KEY, {});
+            const stillPending = [];
+            for (const id of pending) {
+                const [w, d] = id.split('_').map(Number);
+                const data = loadSession(w, d);
+                if (!data) continue;
+                try {
+                    await api('PUT', `/api/sessions/${w}/${d}`, { data, updatedAt: meta[id] || Date.now() });
+                } catch (err) { stillPending.push(id); }
+            }
+            localStorage.setItem(PENDING_KEY, JSON.stringify(stillPending));
+            // 3) Traer lo que el servidor tenga más reciente
+            const remote = await api('GET', '/api/sessions');
+            const localMeta = readJson(META_KEY, {});
+            let changed = false;
+            for (const row of remote) {
+                const id = `${row.week}_${row.day}`;
+                if (stillPending.includes(id)) continue;
+                if (!localMeta[id] || row.updatedAt > localMeta[id]) {
+                    localStorage.setItem(getStorageKey(row.week, row.day), JSON.stringify(row.data));
+                    setMeta(row.week, row.day, row.updatedAt);
+                    changed = true;
+                }
+            }
+            if (changed) refresh();
+            setSyncStatus(stillPending.length ? `${stillPending.length} pendiente(s)` : 'al dia');
+            if (manual) showToast('Sincronizado');
+        } catch (err) {
+            setSyncStatus('servidor no disponible, se reintentara');
+            if (manual) showToast('No se pudo sincronizar');
+        } finally {
+            syncing = false;
+        }
+    }
+
+    window.addEventListener('online', () => syncNow());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    }
+
+    // ===== RENDERING =====
+    function updateHeaderContext() {
+        document.getElementById('header-context').textContent = `S${currentWeek} / ${ROUTINE[currentDay].name}`;
+    }
+
+    function renderWeekSelector() {
+        const c = document.getElementById('week-selector');
+        let html = '';
+        for (let w = 1; w <= 4; w++) {
+            const active = w === currentWeek ? 'active' : '';
+            const hasData = hasWeekData(w) ? 'has-data' : '';
+            html += `<button class="selector-btn ${active} ${hasData}" onclick="selectWeek(${w})">S${w}</button>`;
+        }
+        c.innerHTML = html;
+    }
+
+    function renderDaySelector() {
+        const c = document.getElementById('day-selector');
+        let html = '';
+        for (let d = 1; d <= 4; d++) {
+            const active = d === currentDay ? 'active' : '';
+            const hasData = loadSession(currentWeek, d) ? 'has-data' : '';
+            html += `<button class="selector-btn ${active} ${hasData}" onclick="selectDay(${d})">${ROUTINE[d].name}</button>`;
+        }
+        c.innerHTML = html;
+    }
+
+    function renderExercises() {
+        const container = document.getElementById('exercises-container');
+        const exercises = ROUTINE[currentDay].exercises;
+        const saved = loadSession(currentWeek, currentDay);
+        let html = '';
+        let lastBlock = '';
+
+        exercises.forEach((ex, i) => {
+            const blockBase = ex.block.replace(/\d/, '');
+            if (blockBase !== lastBlock) {
+                lastBlock = blockBase;
+                html += `<div class="block-divider"><span class="block-tag">Bloque ${blockBase} &mdash; ${ex.rest}</span></div>`;
+            }
+
+            const savedEx = saved ? saved[i] : null;
+
+            html += `<div class="exercise-card">
+                <div class="exercise-header">
+                    <div>
+                        <div class="exercise-id">${ex.block}</div>
+                        <div class="exercise-name">${ex.name}</div>
+                        <div class="exercise-note">${ex.note}</div>
+                    </div>
+                    <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+                        <div class="exercise-meta">
+                            <span class="reps-target">${ex.sets}&times;${ex.reps}</span>
+                            <span>RIR ${ex.rir}</span>
+                        </div>
+                        ${ex.ref ? `<a href="${ex.ref}" target="_blank" rel="noopener" class="ref-link" aria-label="Ver guia de tecnica del ejercicio">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+                        </a>` : ''}
+                    </div>
+                </div>
+                <div class="exercise-body">
+                    <div class="set-table-header">
+                        <span>#</span><span>Carga</span><span>Reps</span><span>RIR</span><span></span>
+                    </div>`;
+
+            const setCount = ex.sets;
+            for (let s = 0; s < setCount; s++) {
+                const sv = savedEx?.sets?.[s];
+                html += `<div class="set-row">
+                    <span class="set-num">${s + 1}</span>
+                    <input class="set-input" type="number" inputmode="decimal" id="w-${i}-${s}" placeholder="kg" value="${sv?.weight || ''}" aria-label="Carga serie ${s+1}">
+                    <input class="set-input" type="number" inputmode="numeric" id="r-${i}-${s}" placeholder="${ex.reps}" value="${sv?.reps || ''}" aria-label="Reps serie ${s+1}">
+                    <select class="rir-select" id="rir-${i}-${s}" aria-label="RIR serie ${s+1}">
+                        <option value="">-</option>
+                        <option value="0" ${sv?.rir==='0'?'selected':''}>0</option>
+                        <option value="1" ${sv?.rir==='1'?'selected':''}>1</option>
+                        <option value="2" ${sv?.rir==='2'?'selected':''}>2</option>
+                        <option value="3" ${sv?.rir==='3'?'selected':''}>3</option>
+                        <option value="4" ${sv?.rir==='4'?'selected':''}>4</option>
+                        <option value="Ctrl" ${sv?.rir==='Ctrl'?'selected':''}>Ctrl</option>
+                    </select>
+                    ${s > 0
+                        ? `<button type="button" class="copy-prev-btn" onclick="copyPrevSet(${i}, ${s})" aria-label="Copiar datos de la serie ${s} a la serie ${s+1}" title="Copiar serie anterior">
+                            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                        </button>`
+                        : `<span class="copy-prev-placeholder" aria-hidden="true"></span>`}
+                </div>`;
+            }
+
+            html += `<div class="exercise-footer">
+                        <textarea class="notes-input" id="n-${i}" rows="1" placeholder="Notas...">${savedEx?.notes || ''}</textarea>
+                        <span class="tonnage-live" id="t-${i}"></span>
+                    </div>
+                </div>
+            </div>`;
+        });
+
+        container.innerHTML = html;
+        updateTonnage();
+
+        container.querySelectorAll('.set-input').forEach(input => {
+            input.addEventListener('input', updateTonnage);
+        });
+    }
+
+    function updateTonnage() {
+        const exercises = ROUTINE[currentDay].exercises;
+        exercises.forEach((ex, i) => {
+            let ton = 0;
+            const setCount = ex.sets;
+            for (let s = 0; s < setCount; s++) {
+                const w = parseFloat(document.getElementById(`w-${i}-${s}`)?.value) || 0;
+                const r = parseInt(document.getElementById(`r-${i}-${s}`)?.value) || 0;
+                ton += w * r;
+            }
+            const el = document.getElementById(`t-${i}`);
+            if (el) el.textContent = ton > 0 ? `${ton.toLocaleString()} kg` : '';
+        });
+    }
+
+    function copyPrevSet(exIndex, setIndex) {
+        if (setIndex < 1) return;
+        const prev = setIndex - 1;
+        const wPrev = document.getElementById(`w-${exIndex}-${prev}`);
+        const rPrev = document.getElementById(`r-${exIndex}-${prev}`);
+        const rirPrev = document.getElementById(`rir-${exIndex}-${prev}`);
+        const wCur = document.getElementById(`w-${exIndex}-${setIndex}`);
+        const rCur = document.getElementById(`r-${exIndex}-${setIndex}`);
+        const rirCur = document.getElementById(`rir-${exIndex}-${setIndex}`);
+        if (!wPrev || !wCur) return;
+
+        wCur.value = wPrev.value;
+        rCur.value = rPrev.value;
+        rirCur.value = rirPrev.value;
+
+        updateTonnage();
+
+        // Visual feedback on the button
+        const btn = document.querySelector(`[onclick="copyPrevSet(${exIndex}, ${setIndex})"]`);
+        if (btn) {
+            btn.classList.add('flash');
+            setTimeout(() => btn.classList.remove('flash'), 400);
+        }
+        if (navigator.vibrate) navigator.vibrate(20);
+    }
+
+    function renderRoutine() {
+        const c = document.getElementById('routine-container');
+        let html = '';
+        for (let d = 1; d <= 4; d++) {
+            const day = ROUTINE[d];
+            html += `<div class="routine-day-card">
+                <button class="routine-day-toggle" onclick="toggleRoutine(this)" aria-expanded="false">
+                    <span><span class="day-num">D${d}</span>${day.name} &mdash; ${day.subtitle}</span>
+                    <span class="arrow">&#9662;</span>
+                </button>
+                <div class="routine-day-body">`;
+            day.exercises.forEach(ex => {
+                html += `<div class="routine-row">
+                    <span class="blk">${ex.block}</span>
+                    <div>
+                        <div class="ex-name">${ex.name}</div>
+                        <div class="ex-detail">${ex.sets}&times;${ex.reps} | RIR ${ex.rir} | ${ex.rest}</div>
+                        <div class="ex-detail">${ex.note}</div>
+                    </div>
+                    ${ex.ref ? `<a href="${ex.ref}" target="_blank" rel="noopener" class="ref-link" aria-label="Ver guia de tecnica del ejercicio">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+                    </a>` : ''}
+                </div>`;
+            });
+            html += `</div></div>`;
+        }
+        c.innerHTML = html;
+    }
+
+    function updateStats() {
+        let totalTon = 0, totalSets = 0, sessions = 0;
+        const weeks = new Set();
+
+        for (let w = 1; w <= 4; w++) {
+            for (let d = 1; d <= 4; d++) {
+                const data = loadSession(w, d);
+                if (data) {
+                    sessions++;
+                    weeks.add(w);
+                    Object.values(data).forEach(ex => {
+                        if (ex.sets) ex.sets.forEach(s => {
+                            const wt = parseFloat(s.weight) || 0;
+                            const rp = parseInt(s.reps) || 0;
+                            if (wt > 0 && rp > 0) { totalTon += wt * rp; totalSets++; }
+                        });
+                    });
+                }
+            }
+        }
+
+        document.getElementById('stats-grid').innerHTML = `
+            <div class="stat-card"><div class="stat-value">${totalTon.toLocaleString()}</div><div class="stat-label">Tonelaje total (kg)</div></div>
+            <div class="stat-card"><div class="stat-value">${totalSets}</div><div class="stat-label">Series registradas</div></div>
+            <div class="stat-card"><div class="stat-value">${sessions}/16</div><div class="stat-label">Sesiones completas</div></div>
+            <div class="stat-card"><div class="stat-value">${weeks.size}/4</div><div class="stat-label">Semanas activas</div></div>
+        `;
+
+        let ph = `<div class="progress-section-title">Progreso semanal</div>`;
+        for (let w = 1; w <= 4; w++) {
+            let count = 0;
+            for (let d = 1; d <= 4; d++) { if (loadSession(w, d)) count++; }
+            const pct = Math.round((count / 4) * 100);
+            ph += `<div class="progress-row">
+                <span class="progress-label">S${w}</span>
+                <div class="progress-bar-track"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+                <span class="progress-pct">${pct}%</span>
+            </div>`;
+        }
+        document.getElementById('week-progress').innerHTML = ph;
+    }
+
+    // ===== NAVIGATION =====
+    function switchView(view, btn) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById(`view-${view}`).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        btn.classList.add('active');
+        if (view === 'stats') updateStats();
+    }
+
+    function selectWeek(w) {
+        currentWeek = w;
+        refresh();
+    }
+
+    function selectDay(d) {
+        currentDay = d;
+        refresh();
+    }
+
+    function refresh() {
+        renderWeekSelector();
+        renderDaySelector();
+        renderExercises();
+        updateHeaderContext();
+    }
+
+    function updateSelectors() {
+        renderWeekSelector();
+        renderDaySelector();
+    }
+
+    function hasWeekData(w) {
+        for (let d = 1; d <= 4; d++) { if (loadSession(w, d)) return true; }
+        return false;
+    }
+
+    function toggleRoutine(btn) {
+        const isOpen = btn.classList.toggle('open');
+        btn.setAttribute('aria-expanded', isOpen);
+        btn.nextElementSibling.classList.toggle('open');
+    }
+
+    // ===== TIMER =====
+    function setTimer(seconds) {
+        timerTarget = seconds;
+        document.querySelectorAll('.timer-preset').forEach(p => p.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+        if (!timerRunning) {
+            timerSeconds = seconds;
+            updateTimerUI();
+        }
+    }
+
+    function toggleTimer() {
+        if (timerRunning) {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            document.getElementById('timer-btn').textContent = 'Iniciar';
+            document.getElementById('timer-btn').className = 'timer-btn start';
+        } else {
+            if (timerSeconds <= 0) timerSeconds = timerTarget;
+            timerRunning = true;
+            document.getElementById('timer-btn').textContent = 'Pausa';
+            document.getElementById('timer-btn').className = 'timer-btn pause';
+            timerInterval = setInterval(() => {
+                timerSeconds--;
+                updateTimerUI();
+                if (timerSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    timerRunning = false;
+                    document.getElementById('timer-btn').textContent = 'Iniciar';
+                    document.getElementById('timer-btn').className = 'timer-btn start';
+                    if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
+                    showToast('Descanso terminado');
+                }
+            }, 1000);
+        }
+    }
+
+    function resetTimer() {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        timerSeconds = timerTarget;
+        updateTimerUI();
+        document.getElementById('timer-btn').textContent = 'Iniciar';
+        document.getElementById('timer-btn').className = 'timer-btn start';
+    }
+
+    function updateTimerUI() {
+        const min = Math.floor(timerSeconds / 60);
+        const sec = timerSeconds % 60;
+        document.getElementById('timer-display').textContent = `${min}:${sec.toString().padStart(2, '0')}`;
+
+        // Ring progress
+        const progress = document.getElementById('timer-progress');
+        const ratio = timerSeconds / timerTarget;
+        const offset = CIRCUMFERENCE * (1 - ratio);
+        progress.style.strokeDashoffset = offset;
+
+        // Urgency
+        if (timerSeconds <= 5 && timerSeconds > 0 && timerRunning) {
+            progress.classList.add('urgent');
+        } else {
+            progress.classList.remove('urgent');
+        }
+    }
+
+    // ===== DATA =====
+    function exportData() {
+        const data = {};
+        for (let w = 1; w <= 4; w++) {
+            for (let d = 1; d <= 4; d++) {
+                const key = getStorageKey(w, d);
+                const val = localStorage.getItem(key);
+                if (val) data[key] = JSON.parse(val);
+            }
+        }
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `gymtastic_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Backup exportado');
+    }
+
+    function importData(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const data = JSON.parse(e.target.result);
+                Object.entries(data).forEach(([key, val]) => {
+                    const m = /^gymtastic_w([1-4])_d([1-4])$/.exec(key);
+                    if (!m || !val || typeof val !== 'object') return;
+                    persistSession(Number(m[1]), Number(m[2]), val);
+                });
+                showToast('Datos importados');
+                refresh();
+            } catch (err) {
+                showToast('Error en el archivo');
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+    }
+
+    function clearAllData() {
+        if (confirm('Se borraran todos los datos de entrenamiento. Continuar?')) {
+            for (let w = 1; w <= 4; w++) {
+                for (let d = 1; d <= 4; d++) {
+                    localStorage.removeItem(getStorageKey(w, d));
+                }
+            }
+            localStorage.removeItem(META_KEY);
+            localStorage.removeItem(PENDING_KEY);
+            localStorage.setItem(CLEAR_KEY, '1');
+            syncNow();
+            showToast('Datos borrados');
+            refresh();
+        }
+    }
+
+    // ===== TOAST =====
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    // ===== INIT =====
+    (function init() {
+        renderWeekSelector();
+        renderDaySelector();
+        renderExercises();
+        renderRoutine();
+        updateHeaderContext();
+        updateTimerUI();
+        migrateLegacyData();
+        syncNow();
+    })();
+
+    // Datos guardados antes de existir la sincronización: se marcan para subirlos una vez.
+    function migrateLegacyData() {
+        const meta = readJson(META_KEY, {});
+        for (let w = 1; w <= 4; w++) {
+            for (let d = 1; d <= 4; d++) {
+                if (loadSession(w, d) && !meta[`${w}_${d}`]) {
+                    setMeta(w, d, Date.now());
+                    addPending(w, d);
+                }
+            }
+        }
+    }
+    </script>
+</body>
+</html>
